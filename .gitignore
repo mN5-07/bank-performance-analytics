@@ -1,0 +1,41 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Credentials and environment variables
+.env
+.env.*
+!.env.example
+profiles.yml
+*.pem
+*.p8
+*.key
+
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# Local data extracts
+data/raw/
+data/interim/
+
+# Power BI temporary files
+*.pbix.tmp
+.pbi/
+
+# Excel temporary files
+~$*.xlsx
+~$*.xlsm
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local financial extracts
+data/raw/
+
+# Incomplete downloads
+*.part

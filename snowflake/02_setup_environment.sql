@@ -1,0 +1,90 @@
+-- Create the project development role
+USE ROLE USERADMIN;
+
+CREATE ROLE IF NOT EXISTS BANK_ANALYTICS_ROLE
+    COMMENT = 'Development role for FDIC bank performance analytics';
+
+
+
+-- Configure role hierarchy
+USE ROLE SECURITYADMIN;
+
+GRANT ROLE BANK_ANALYTICS_ROLE
+    TO ROLE SYSADMIN;
+
+-- Assign the role to the current user
+SET project_user = '"' || CURRENT_USER() || '"';
+
+GRANT ROLE BANK_ANALYTICS_ROLE
+    TO USER IDENTIFIER($project_user);
+
+
+
+-- Create dedicated compute resources
+USE ROLE SYSADMIN;
+
+CREATE WAREHOUSE IF NOT EXISTS BANK_ANALYTICS_WH
+    WAREHOUSE_SIZE = 'XSMALL'
+    AUTO_SUSPEND = 60
+    AUTO_RESUME = TRUE
+    INITIALLY_SUSPENDED = TRUE
+    COMMENT = 'Compute for FDIC ingestion and dbt transformations';
+
+
+-- Create the project database
+CREATE DATABASE IF NOT EXISTS BANK_ANALYTICS
+    COMMENT = 'FDIC quarterly bank performance analytics';
+
+USE DATABASE BANK_ANALYTICS;
+
+
+
+-- Source data
+CREATE SCHEMA IF NOT EXISTS BANK_ANALYTICS.RAW
+    COMMENT = 'Source records ingested from the FDIC API';
+
+-- Standardized source data
+CREATE SCHEMA IF NOT EXISTS BANK_ANALYTICS.STAGING
+    COMMENT = 'Cleaned and standardized source models';
+
+-- Reusable business logic
+CREATE SCHEMA IF NOT EXISTS BANK_ANALYTICS.INTERMEDIATE
+    COMMENT = 'Intermediate financial calculations';
+
+-- Business-facing reporting models
+CREATE SCHEMA IF NOT EXISTS BANK_ANALYTICS.MARTS
+    COMMENT = 'Dimensional models and reporting tables';
+
+
+-- GRANT PERMISSIONS
+-- Warehouse access
+GRANT USAGE ON WAREHOUSE BANK_ANALYTICS_WH
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+-- Database access
+GRANT USAGE ON DATABASE BANK_ANALYTICS
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+-- Schema access
+GRANT USAGE ON ALL SCHEMAS IN DATABASE BANK_ANALYTICS
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+
+
+-- Python ingestion privileges
+GRANT CREATE TABLE, CREATE STAGE, CREATE FILE FORMAT
+    ON SCHEMA BANK_ANALYTICS.RAW
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+-- dbt transformation privileges
+GRANT CREATE TABLE, CREATE VIEW
+    ON SCHEMA BANK_ANALYTICS.STAGING
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+GRANT CREATE TABLE, CREATE VIEW
+    ON SCHEMA BANK_ANALYTICS.INTERMEDIATE
+    TO ROLE BANK_ANALYTICS_ROLE;
+
+GRANT CREATE TABLE, CREATE VIEW
+    ON SCHEMA BANK_ANALYTICS.MARTS
+    TO ROLE BANK_ANALYTICS_ROLE;
